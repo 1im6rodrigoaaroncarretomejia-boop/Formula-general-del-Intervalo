@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intervalo de Confianza — Fórmula General</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f5f5f0;
+      --text: #1a1a1a;
+      --text2: #6b6b6b;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.25);
+      --blue-bg: #E6F1FB;
+      --blue: #185FA5;
+      --blue-mid: #378ADD;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --mono: 'Courier New', monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1e;
+        --bg2: #2a2a2a;
+        --text: #f0f0f0;
+        --text2: #9a9a9a;
+        --border: rgba(255,255,255,0.12);
+        --border2: rgba(255,255,255,0.25);
+        --blue-bg: #042C53;
+        --blue: #85B7EB;
+        --blue-mid: #378ADD;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem;
+      max-width: 680px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 500;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text2);
+      margin-bottom: 2rem;
+    }
+
+    /* Fórmula principal */
+    .formula-box {
+      background: var(--bg2);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .formula-label {
+      font-size: 12px;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.6rem;
+    }
+
+    .formula-main {
+      font-size: 1.5rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+    }
+
+    .formula-main sub, .formula-main sup { font-size: 0.65em; }
+
+    /* Tarjetas de componentes */
+    .parts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .part-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+
+    .part-card:hover { border-color: var(--border2); }
+
+    .part-card.active {
+      border: 1.5px solid var(--blue-mid);
+      background: var(--blue-bg);
+    }
+
+    .part-symbol {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
+
+    .part-symbol sub { font-size: 0.7em; }
+
+    .part-name {
+      font-size: 13px;
+      color: var(--text2);
+    }
+
+    /* Caja de explicación */
+    .explain-box {
+      background: var(--bg2);
+      border-left: 3px solid var(--blue-mid);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 0.9rem 1.1rem;
+      font-size: 14px;
+      line-height: 1.65;
+      margin-bottom: 1.5rem;
+      min-height: 60px;
+      color: var(--text);
+      transition: opacity 0.2s;
+    }
+
+    /* Divisor */
+    hr {
+      border: none;
+      border-top: 0.5px solid var(--border);
+      margin: 1.75rem 0;
+    }
+
+    /* Enunciado */
+    .enunciado {
+      background: var(--bg2);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      font-size: 14px;
+      line-height: 1.7;
+      margin-bottom: 1.5rem;
+      color: var(--text);
+    }
+
+    .enunciado strong { font-weight: 500; }
+
+    /* Pasos */
+    .section-title {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 1.25rem;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-body {
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .step-body strong { font-weight: 500; display: block; margin-bottom: 4px; }
+    
+    .formula-hint {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--blue-mid);
+      background: var(--blue-bg);
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+      border: 0.5px solid rgba(55,138,221,0.2);
+    }
+
+    code {
+      font-family: var(--mono);
+      background: var(--bg2);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      border: 0.5px solid var(--border);
+    }
+
+    /* Caja de resultado */
+    .result-box {
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      margin-top: 1.25rem;
+      background: var(--bg);
+    }
+
+    .result-label {
+      font-size: 12px;
+      color: var(--text2);
+      margin-bottom: 6px;
+    }
+
+    .result-value {
+      font-size: 1.15rem;
+      font-weight: 500;
+    }
+
+    .result-note {
+      font-size: 13px;
+      color: var(--text2);
+      margin-top: 6px;
+      line-height: 1.55;
+    }
+
+    .result-note strong { font-weight: 500; color: var(--text); }
+
+    /* Calculadora */
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .input-row label {
+      min-width: 160px;
+      color: var(--text2);
+    }
+
+    input[type="number"], select {
+      padding: 6px 10px;
+      font-size: 14px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      width: 110px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    input[type="number"]:focus, select:focus {
+      border-color: var(--blue-mid);
+      box-shadow: 0 0 0 3px rgba(55,138,221,0.15);
+    }
+
+    button {
+      margin-top: 0.5rem;
+      padding: 8px 20px;
+      font-size: 14px;
+      font-family: inherit;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button:hover { background: var(--bg2); }
+    button:active { transform: scale(0.98); }
+
+    #calc-result { display: none; margin-top: 1rem; }
+    #calc-detail { font-size: 13px; color: var(--text2); margin-top: 6px; }
+    #calc-detail strong { font-weight: 500; color: var(--text); }
+  </style>
+</head>
+<body>
+
+  <h1>Intervalo de Confianza</h1>
+  <p class="subtitle">Fórmula general — ejercicio interactivo</p>
+
+  <div class="formula-box">
+    <div class="formula-label">Fórmula general</div>
+    <div class="formula-main">IC = x̄ &nbsp;±&nbsp; z<sub>α/2</sub> · (σ / √n)</div>
+  </div>
+
+  <p style="font-size:13px; color:var(--text2); margin-bottom:0.75rem;">
+    Toca cada componente para entender su rol en la fórmula:
+  </p>
+
+  <div class="parts-grid">
+    <div class="part-card" onclick="explain('xbar', this)">
+      <div class="part-symbol">x̄</div>
+      <div class="part-name">Media muestral</div>
+    </div>
+    <div class="part-card" onclick="explain('z', this)">
+      <div class="part-symbol">z<sub>α/2</sub></div>
+      <div class="part-name">Valor crítico</div>
+    </div>
+    <div class="part-card" onclick="explain('sigma', this)">
+      <div class="part-symbol">σ</div>
+      <div class="part-name">Desviación estándar</div>
+    </div>
+    <div class="part-card" onclick="explain('n', this)">
+      <div class="part-symbol">√n</div>
+      <div class="part-name">Raíz del tamaño muestral</div>
+    </div>
+  </div>
+
+  <div class="explain-box" id="explain-box">
+    Selecciona un componente de la fórmula para ver su significado y por qué importa.
+  </div>
+
+  <hr>
+
+  <div class="section-title">Ejercicio resuelto paso a paso</div>
+
+  <div class="enunciado">
+    Una empresa embotella refrescos. Se toma una muestra de <strong>n = 36</strong> botellas.
+    La media muestral del contenido es <strong>x̄ = 498 ml</strong> y la desviación estándar
+    poblacional es <strong>σ = 12 ml</strong>.
+    Construye un intervalo de confianza al <strong>95%</strong>.
+  </div>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <strong>Identificar los datos y parámetros</strong>
+      <div class="formula-hint">Datos: Media (x̄), Desviación (σ), Muestra (n), Confianza</div>
+      <code>x̄ = 498</code>&nbsp; <code>σ = 12</code>&nbsp; <code>n = 36</code>&nbsp; <code>Confianza = 95%</code>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <strong>Determinar el valor crítico (z<sub>α/2</sub>)</strong>
+      <div class="formula-hint">Fórmula de significancia: α = 1 - Nivel de Confianza</div>
+      <code>α = 1 - 0.95 = 0.05</code> → <code>α/2 = 0.025</code><br>
+      Buscando en la tabla Z para un área de 0.025: <code>z<sub>0.025</sub> = 1.96</code>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <strong>Calcular el Error Estándar (SE)</strong>
+      <div class="formula-hint">Fórmula: SE = σ / √n</div>
+      <code>SE = 12 / √36 = 12 / 6 = 2</code>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-body">
+      <strong>Calcular el Margen de Error (E)</strong>
+      <div class="formula-hint">Fórmula: E = z<sub>α/2</sub> · SE</div>
+      <code>E = 1.96 × 2 = 3.92</code>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">5</div>
+    <div class="step-body">
+      <strong>Construir el Intervalo de Confianza (IC)</strong>
+      <div class="formula-hint">Fórmula: IC = x̄ ± E</div>
+      <code>IC = 498 ± 3.92</code><br><br>
+      Límite inferior (x̄ - E): <code>498 − 3.92 = 494.08</code><br>
+      Límite superior (x̄ + E): <code>498 + 3.92 = 501.92</code>
+    </div>
+  </div>
+
+  <div class="result-box">
+    <div class="result-label">Conclusión</div>
+    <div class="result-value">IC₉₅% = (494.08 ml , 501.92 ml)</div>
+    <div class="result-note">
+      Con un 95% de confianza, el verdadero contenido promedio de las botellas
+      se encuentra entre <strong>494.08 ml</strong> y <strong>501.92 ml</strong>.
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="section-title">Calculadora interactiva</div>
+  <p style="font-size:13px; color:var(--text2); margin-bottom:1rem;">
+    Cambia los valores para verificar tu propio ejercicio:
+  </p>
+
+  <div class="input-row">
+    <label>Media muestral (x̄)</label>
+    <input type="number" id="i_xbar" value="498">
+  </div>
+  <div class="input-row">
+    <label>Desv. estándar (σ)</label>
+    <input type="number" id="i_sigma" value="12">
+  </div>
+  <div class="input-row">
+    <label>Tamaño de muestra (n)</label>
+    <input type="number" id="i_n" value="36" min="1">
+  </div>
+  <div class="input-row">
+    <label>Nivel de confianza</label>
+    <select id="i_conf">
+      <option value="1.645">90%</option>
+      <option value="1.96" selected>95%</option>
+      <option value="2.576">99%</option>
+    </select>
+  </div>
+
+  <button onclick="calcIC()">Calcular intervalo</button>
+
+  <div class="result-box" id="calc-result">
+    <div class="result-label">Resultado</div>
+    <div class="result-value" id="calc-output"></div>
+    <div id="calc-detail"></div>
+  </div>
+
+  <script>
+    const explanations = {
+      xbar: "x̄ es la media muestral: el promedio calculado a partir de los datos de la muestra. Es el centro del intervalo. Como no conocemos la media poblacional real (μ), usamos x̄ como su mejor estimación puntual.",
+      z: "z₍α/2₎ es el valor crítico de la distribución normal estándar. Depende del nivel de confianza elegido: para 90% → z = 1.645, para 95% → z = 1.96, para 99% → z = 2.576. A mayor confianza, mayor z y por tanto mayor amplitud del intervalo.",
+      sigma: "σ es la desviación estándar poblacional; mide cuánto varían los datos respecto a la media. Si σ no se conoce, se sustituye por la desviación muestral s y se debe usar la distribución t de Student en lugar de z.",
+      n: "n es el tamaño de la muestra. Aparece bajo una raíz cuadrada porque el error estándar (σ/√n) disminuye al aumentar n. Cuadruplicar la muestra reduce el margen de error a la mitad — de ahí la importancia del tamaño muestral."
+    };
+
+    function explain(key, card) {
+      document.querySelectorAll('.part-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      const box = document.getElementById('explain-box');
+      box.style.opacity = '0';
+      setTimeout(() => {
+        box.textContent = explanations[key];
+        box.style.opacity = '1';
+      }, 120);
+    }
+
+    function calcIC() {
+      const xbar  = parseFloat(document.getElementById('i_xbar').value);
+      const sigma = parseFloat(document.getElementById('i_sigma').value);
+      const n     = parseFloat(document.getElementById('i_n').value);
+      const z     = parseFloat(document.getElementById('i_conf').value);
+      const confLabel = document.getElementById('i_conf').options[document.getElementById('i_conf').selectedIndex].text;
+
+      const res = document.getElementById('calc-result');
+      res.style.display = 'block';
+
+      if (isNaN(xbar) || isNaN(sigma) || isNaN(n) || n <= 0 || sigma < 0) {
+        document.getElementById('calc-output').textContent = 'Verifica los valores ingresados.';
+        document.getElementById('calc-detail').innerHTML = '';
+        return;
+      }
+
+      const se = sigma / Math.sqrt(n);
+      const E  = z * se;
+      const li = (xbar - E).toFixed(4);
+      const ls = (xbar + E).toFixed(4);
+
+      document.getElementById('calc-output').textContent =
+        `IC₍${confLabel}₎ = ( ${li} , ${ls} )`;
+      document.getElementById('calc-detail').innerHTML =
+        `Error estándar: <strong>${se.toFixed(4)}</strong> &nbsp;|&nbsp; Margen de error (E): <strong>${E.toFixed(4)}</strong>`;
+    }
+  </script>
+
+</body>
+</html>
